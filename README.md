@@ -22,7 +22,12 @@ The **Filename Inspector** GitHub Action is designed to ensure naming convention
 ## How It Works
 This action scans the specified `paths` for project files and checks if their file names fit the `name_patterns.` It reports the count of files not meeting the naming conventions, with options to fail the action if violations are found.
 
-`name-patterns` and `excludes` are matched case-sensitively on every operating system, and reported file paths always use `/` as the separator, also on Windows runners. Which files the `paths` globs find still follows the file system, so on Windows and macOS (case-insensitive by default) `paths` is not case-sensitive. Use `/` as the separator in all inputs.
+`name-patterns` and `excludes` are matched case-sensitively on every operating system, and reported file paths always use `/` as the separator, also on Windows runners. Use `/` as the separator in all inputs.
+
+`paths` is resolved by Python's [glob](https://docs.python.org/3/library/glob.html), whose case handling depends on the runner OS:
+- **Linux**: case-sensitive.
+- **macOS**: wildcard parts (`*`, `?`, `[...]`, `**`) are case-sensitive, while literal directory and file names follow the file system (case-insensitive on APFS by default). For example, `*.JAVA` does not find `Foo.java`, but `SRC/**` finds files under `src/`.
+- **Windows**: case-insensitive.
 
 ## Inputs
 ### `name-patterns`

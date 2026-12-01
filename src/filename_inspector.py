@@ -130,8 +130,9 @@ def find_non_matching_files(name_patterns, paths, excludes) -> list[str]:
     Find files that do not match the specified name patterns in the given paths.
 
     Name patterns and excludes are matched case-sensitively, and "/" is the path separator in both
-    the patterns and the reported files, on every operating system. Which files the `paths` globs
-    find still follows the file system (case-insensitive on Windows and macOS by default).
+    the patterns and the reported files, on every operating system. The `paths` globs keep the case
+    rules of `glob.glob`: wildcard parts are case-insensitive only on Windows, while literal path
+    parts follow the file system (e.g. case-insensitive on default macOS APFS and on Windows).
 
     Parameters:
         name_patterns (list[str]): List of name patterns to match.
