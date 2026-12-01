@@ -1,10 +1,76 @@
-[tool.black]
+[project]
+name = "filename-inspector"
+# Placeholder required by uv; releases are versioned by git tags (vX.Y.Z).
+version = "0.0.0"
+description = "GitHub Action that checks project file names against required name patterns."
+requires-python = ">=3.11"
+# The action itself runs on the Python standard library only.
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "coverage==7.17.5",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.6",
+]
+
+[tool.uv]
+# Not an installable package: uv manages only the development environment.
+package = false
+# `uv audit` (used by `make audit`) is available from this version.
+required-version = ">=0.12.10"
+
+[tool.ruff]
 line-length = 120
-target-version = ['py311']
-force-exclude = '''test'''
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "N",   # pep8-naming
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "BLE", # blind except (former pylint W0718)
+    "PL",  # pylint
+    "D1",  # missing docstrings
+    "S",   # security (flake8-bandit)
+    "C90", # complexity (mccabe)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["D104"]
+"tests/**" = [
+    "S101",    # assert is the pytest idiom
+    "PLR2004", # magic values in assertions
+    "PLW0603", # module-level state shared with mocks
+    "D1",      # test docstrings are optional
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+# Limits from the former .pylintrc that have a stable Ruff rule
+# (too-many-locals, too-many-nested-blocks and too-many-boolean-expressions are preview-only in Ruff).
+max-args = 10
+max-branches = 12
+max-returns = 6
+max-statements = 50
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.coverage.run]
-omit = ["tests/*"]
+source = ["src"]
+omit = ["*/__init__.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
 
 [tool.mypy]
 check_untyped_defs = true
