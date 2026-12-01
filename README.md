@@ -7,12 +7,11 @@
 - [Usage Example](#usage-example)
   - [Default](#default)
   - [Full example](#full-example)
-- [How To Build](#how-to-build)
-- [Running Static Code Analysis](#running-static-code-analysis)
-- [Run Black Tool Locally](#run-black-tool-locally)
-- [Run mypy Tool Locally](#run-mypy-tool-locally)
-- [Running Unit Tests](#running-unit-tests)
-- [Code Coverage](#code-coverage)
+- [Development](#development)
+  - [Prerequisites](#prerequisites)
+  - [Set Up the Environment](#set-up-the-environment)
+  - [Quality Gates](#quality-gates)
+  - [Managing Dependencies](#managing-dependencies)
 - [Run Action Locally](#run-action-locally)
 - [Contributing](#contributing)
 - [License](#license)
@@ -22,6 +21,8 @@ The **Filename Inspector** GitHub Action is designed to ensure naming convention
 
 ## How It Works
 This action scans the specified `paths` for project files and checks if their file names fit the `name_patterns.` It reports the count of files not meeting the naming conventions, with options to fail the action if violations are found.
+
+`name-patterns` and `excludes` are matched case-sensitively on every operating system, and reported file paths always use `/` as the separator, also on Windows runners. Which files the `paths` globs find still follows the file system, so on Windows and macOS (case-insensitive by default) `paths` is not case-sensitive. Use `/` as the separator in all inputs.
 
 ## Inputs
 ### `name-patterns`
@@ -112,141 +113,45 @@ jobs:
             fail-on-violation: 'false'
 ```
 
-## How to build
+## Development
 
-Clone the repository and navigate to the project directory:
+### Prerequisites
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12.10 or newer. It manages the virtual environment and the development dependencies.
+- GNU Make.
 
-```bash
+The action itself uses only the Python standard library. The dependencies in `pyproject.toml` (`[dependency-groups] dev`, locked in `uv.lock`) are development tools only. Local development uses Python 3.11, pinned in `.python-version`.
+
+### Set Up the Environment
+Clone the repository and install the locked development dependencies into `.venv`:
+
+```shell
 git clone https://github.com/AbsaOSS/filename-inspector.git
 cd filename-inspector
+make install
 ```
 
-Install the dependencies:
-```bash
-pip install -r requirements.txt
-```
+### Quality Gates
+All checks run through Make. The [Run Tests](.github/workflows/tests.yml) workflow runs the same targets on every pull request and fails on any violation.
 
-## Running Static Code Analysis
+| Command             | Tool                | What it checks                                                                        |
+|---------------------|---------------------|---------------------------------------------------------------------------------------|
+| `make lint`         | Ruff                | Linting, including security (`S`, flake8-bandit) and complexity (`C90`, max 10) rules |
+| `make format-check` | Ruff                | Code formatting (line length 120). Run `make format` to apply it                      |
+| `make security`     | Ruff                | Security rules only (a subset of `make lint`)                                         |
+| `make complexity`   | Ruff                | Complexity rules only (a subset of `make lint`)                                       |
+| `make typecheck`    | mypy                | Static types in `src/`                                                                |
+| `make test`         | pytest + pytest-cov | Unit tests. Fails when coverage of `src/` is below 80 %                               |
+| `make audit`        | `uv audit`          | Known vulnerabilities in the locked dependencies (OSV database)                       |
+| `make check`        | all of the above    | Runs `lint`, `format-check`, `typecheck`, `test` and `audit`                          |
 
-This project uses Pylint tool for static code analysis. Pylint analyses your code without actually running it. It checks for errors, enforces, coding standards, looks for code smells etc.
+Run `make check` before you open a pull request. Run `make help` to list all targets. All tool settings are in `pyproject.toml`. The HTML coverage report is written to `htmlcov/index.html`.
 
-Pylint displays a global evaluation score for the code, rated out of a maximum score of 10.0. We are aiming to keep our code quality high above the score 9.5.
+> `uv audit` is still a preview feature of uv, so CI pins the uv version.
 
-### Set Up Python Environment
-```shell
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
-
-This command will also install a Pylint tool, since it is listed in the project requirements.
-
-### Run Pylint
-Run Pylint on all files that are currently tracked by Git in the project.
-```shell
-pylint $(git ls-files '*.py')
-```
-
-To run Pylint on a specific file, follow the pattern `pylint <path_to_file>/<name_of_file>.py`.
-
-Example:
-```shell
-pylint ./src/filename_inspector.py
-``` 
-
-## Run Black Tool Locally
-This project uses the [Black](https://github.com/psf/black) tool for code formatting.
-Black aims for consistency, generality, readability and reducing git diffs.
-The coding style used can be viewed as a strict subset of PEP 8.
-
-The project root file `pyproject.toml` defines the Black tool configuration.
-In this project we are accepting the line length of 120 characters.
-
-Follow these steps to format your code with Black locally:
-
-### Set Up Python Environment
-From terminal in the root of the project, run the following command:
-
-```shell
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
-```
-
-This command will also install a Black tool, since it is listed in the project requirements.
-
-### Run Black
-Run Black on all files that are currently tracked by Git in the project.
-```shell
-black $(git ls-files '*.py')
-```
-
-To run Black on a specific file, follow the pattern `black <path_to_file>/<name_of_file>.py`.
-
-Example:
-```shell
-black ./src/filename_inspector.py
-``` 
-
-### Expected Output
-This is the console expected output example after running the tool:
-```
-All done! ✨ 🍰 ✨
-1 file reformatted.
-```
-
-## Run mypy Tool Locally
-
-This project uses the [my[py]](https://mypy.readthedocs.io/en/stable/)
-tool which is a static type checker for Python.
-
-> Type checkers help ensure that you’re using variables and functions in your code correctly.
-> With mypy, add type hints (PEP 484) to your Python programs,
-> and mypy will warn you when you use those types incorrectly.
-my[py] configuration is in `pyproject.toml` file.
-
-Follow these steps to format your code with my[py] locally:
-
-### Run my[py]
-
-Run my[py] on all files in the project.
-```shell
-  mypy .
-```
-
-To run my[py] check on a specific file, follow the pattern `mypy <path_to_file>/<name_of_file>.py --check-untyped-defs`.
-
-Example:
-```shell
-   mypy src/filename_inspector.py
-``` 
-
-### Expected Output
-
-This is the console expected output example after running the tool:
-```
-Success: no issues found in 1 source file
-```
-
-## Running Unit Tests
-Unit tests are written using pytest. To run the tests, use the following command:
-
-```bash
-pytest
-```
-
-This will execute all tests located in the __tests__ directory and generate a code coverage report.
-
-## Code Coverage
-Code coverage is collected using pytest-cov coverage tool. To run the tests and collect coverage information, use the following command:
-
-```bash
-pytest --cov=src --cov-report html tests/
-```
-See the coverage report on the path:
-```bash
-htmlcov/index.html
-```
+### Managing Dependencies
+- Add a development tool: `uv add --dev <package>==<version>`.
+- After editing `pyproject.toml` by hand, refresh the lock file with `uv lock`. CI fails when `uv.lock` is out of date.
+- Dependabot keeps `pyproject.toml` and `uv.lock` up to date.
 
 ## Run Action Locally
 Create *.sh file and place it in the project root.

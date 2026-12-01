@@ -14,6 +14,7 @@
 # limitations under the License.
 #
 
+# Every job runs the same Make target that developers run locally (see Makefile).
 
 name: Run Tests
 
@@ -23,10 +24,21 @@ on:
       - '**'
     types: [ opened, synchronize, reopened ]
 
+permissions:
+  contents: read
+
+env:
+  # Pinned uv version (`uv audit` is still a preview feature).
+  UV_VERSION: '0.13.10'
+  # Fail when uv.lock is out of date with pyproject.toml.
+  UV_LOCKED: '1'
+  # Use only the interpreter provided by actions/setup-python.
+  UV_PYTHON_DOWNLOADS: 'never'
+
 jobs:
-  static-code-analysis:
+  lint:
+    name: Ruff Lint (incl. security and complexity)
     runs-on: ubuntu-latest
-    name: Pylint Static Code Analysis
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -37,30 +49,18 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.11'
-          cache: 'pip'
 
-      - name: Install dependencies
-        run: |
-          pip install -r requirements.txt
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: ${{ env.UV_VERSION }}
 
-      - name: Analyze code with Pylint
-        id: analyze-code
-        run: |
-          pylint_score=$(pylint $(git ls-files '*.py')| grep 'rated at' | awk '{print $7}' | cut -d'/' -f1)
-          echo "PYLINT_SCORE=$pylint_score" >> $GITHUB_ENV
+      - name: Lint with Ruff
+        run: make lint
 
-      - name: Check Pylint score
-        run: |
-          if (( $(echo "$PYLINT_SCORE < 9.5" | bc -l) )); then
-            echo "Failure: Pylint score is below 9.5 (project score: $PYLINT_SCORE)."
-            exit 1
-          else
-            echo "Success: Pylint score is above 9.5 (project score: $PYLINT_SCORE)."
-          fi
-
-  code-format-check:
+  format-check:
+    name: Ruff Format Check
     runs-on: ubuntu-latest
-    name: Black Format Check
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -71,37 +71,18 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.11'
-          cache: 'pip'
 
-      - name: Install dependencies
-        run: |
-          pip install -r requirements.txt
-
-      - name: Check code format with Black
-        id: check-format
-        run: |
-          black --check $(git ls-files '*.py')  
-
-  run-tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
         with:
-            persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: '3.x'
-      - name: Install dependencies
-        run: |
-          pip install -r requirements.txt
-      - name: Execute unit tests
-        run: |
-          pytest --cov=src --cov-report html tests/
+          version: ${{ env.UV_VERSION }}
+
+      - name: Check code format with Ruff
+        run: make format-check
 
   mypy-check:
-    runs-on: ubuntu-latest
     name: Mypy Type Check
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -112,12 +93,64 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.11'
-          cache: 'pip'
 
-      - name: Install dependencies
-        run: |
-          pip install -r requirements.txt
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: ${{ env.UV_VERSION }}
+
       - name: Check types with Mypy
-        id: check-types
-        run: |
-          mypy .
+        run: make typecheck
+
+  run-tests:
+    name: Unit Tests and Coverage (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Lowest supported version and the latest stable release
+        python-version: [ '3.11', '3.x' ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        id: setup-python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Execute unit tests with coverage (minimum 80 %)
+        env:
+          # Overrides .python-version so the matrix interpreter is used
+          UV_PYTHON: ${{ steps.setup-python.outputs.python-path }}
+        run: make test
+
+  dependency-audit:
+    name: Dependency Audit (uv audit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Audit dependencies for known vulnerabilities
+        run: make audit

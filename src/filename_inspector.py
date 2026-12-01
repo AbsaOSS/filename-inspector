@@ -38,14 +38,16 @@ Usage:
 Run this script as part of a GitHub Action or locally to enforce file naming conventions.
 """
 
+# Keeps annotations lazy so the action also runs on a runner's older system python3 (< 3.10).
+from __future__ import annotations
+
+import csv
 import fnmatch
 import glob
+import json
 import logging
 import os
-import json
-import csv
 import sys
-from typing import Optional
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -78,7 +80,7 @@ def get_action_list_input(name: str) -> list[str]:
     return value.replace("\n", "").split(",")
 
 
-def get_action_input(name: str) -> Optional[str]:
+def get_action_input(name: str) -> str | None:
     """
     Get a single input value from the environment variable.
 
@@ -86,7 +88,7 @@ def get_action_input(name: str) -> Optional[str]:
         name (str): The name of the environment variable to retrieve.
 
     Returns:
-        Optional[str]: The value of the environment variable, or None if not set.
+        str | None: The value of the environment variable, or None if not set.
     """
     res = os.getenv(name)
     return res.lower() if res else None
@@ -127,6 +129,10 @@ def find_non_matching_files(name_patterns, paths, excludes) -> list[str]:
     """
     Find files that do not match the specified name patterns in the given paths.
 
+    Name patterns and excludes are matched case-sensitively, and "/" is the path separator in both
+    the patterns and the reported files, on every operating system. Which files the `paths` globs
+    find still follows the file system (case-insensitive on Windows and macOS by default).
+
     Parameters:
         name_patterns (list[str]): List of name patterns to match.
         paths (list[str]): List of glob patterns to search for files.
@@ -138,22 +144,28 @@ def find_non_matching_files(name_patterns, paths, excludes) -> list[str]:
     """
     non_matching_files = []
 
+    # Normalize the OS-specific separator (no-op on POSIX), so "\"-based patterns keep working on Windows
+    name_patterns = [p.replace(os.sep, "/") for p in name_patterns]
+    excludes = [e.replace(os.sep, "/") for e in excludes]
+
     # Iterate over each glob pattern to find files
     for path in paths:
-        for file in glob.glob(path, recursive=True):
+        for found in glob.glob(path, recursive=True):
+            # Normalize the OS-specific separator (no-op on POSIX) so "/"-based patterns match everywhere
+            file = found.replace(os.sep, "/")
             # Check if the file matches any of the exclude patterns
             logging.debug("Checking file: %s", file)
             for e in excludes:
                 logging.debug("Checking exclude: %s", e)
-                if fnmatch.fnmatch(file, e):
+                if fnmatch.fnmatchcase(file, e):
                     logging.debug("Excluding file: %s", file)
                 else:
                     logging.debug("File not excluded: %s", file)
 
-            if any(fnmatch.fnmatch(file, e) for e in excludes):
+            if any(fnmatch.fnmatchcase(file, e) for e in excludes):
                 continue
             # Check if the file matches any of the name patterns
-            if os.path.isfile(file) and not any(fnmatch.fnmatch(file, p) for p in name_patterns):
+            if os.path.isfile(file) and not any(fnmatch.fnmatchcase(file, p) for p in name_patterns):
                 non_matching_files.append(file)
 
     return non_matching_files
@@ -212,8 +224,7 @@ def run() -> None:
     except KeyError as error:
         logging.error("Key error: %s", error)
         set_action_failed(f"Action failed with KeyError: {error}")
-    # pylint: disable=W0718
-    except Exception as error:
+    except Exception as error:  # noqa: BLE001 - report any unexpected error as an action failure
         logging.error("An unexpected error occurred: %s", error)
         set_action_failed(f"Action failed with an unexpected error: {error}")
 
