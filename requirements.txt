@@ -1,8 +1,0 @@
-coverage==7.17.5
-pytest==9.2.0
-pytest-cov==7.1.0
-pylint==4.1.4
-black==26.10.1
-mypy==2.4.1
-mypy-extensions==1.2.0
-types-requests==2.33.0.20261030
