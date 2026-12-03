@@ -25,6 +25,7 @@ import pytest
 from src.filename_inspector import (
     find_non_matching_files,
     get_action_input,
+    get_action_list_input,
     run,
     set_action_failed,
     set_action_output,
@@ -125,6 +126,25 @@ def test_get_action_input(mock_getenv):
     with patch("os.getenv", return_value="test_value") as mock_getenv_func:
         assert get_action_input("INPUT_TEST") == "test_value"
         mock_getenv_func.assert_called_with("INPUT_TEST")
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("*UnitTest.*, *IT.*", ["*UnitTest.*", "*IT.*"]),
+        ("*UnitTest.*,\n*IT.*,\n", ["*UnitTest.*", "*IT.*"]),
+        (" src/test/** ,, ", ["src/test/**"]),
+        ("", []),
+    ],
+)
+def test_get_action_list_input_strips_items_and_drops_empty_ones(monkeypatch, value, expected):
+    monkeypatch.setenv("INPUT_LIST", value)
+    assert get_action_list_input("INPUT_LIST") == expected
+
+
+def test_get_action_list_input_unset_is_empty(monkeypatch):
+    monkeypatch.delenv("INPUT_LIST", raising=False)
+    assert get_action_list_input("INPUT_LIST") == []
 
 
 def test_set_failed():

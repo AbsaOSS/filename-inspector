@@ -35,7 +35,7 @@ Read before: [README](README.md) · Next: [Developer guide](DEVELOPER.md)
 1. Pick an issue no one else works on, or file one first.
 2. Fork the repository, or create a branch if you can push to it ([Branch Naming](#branch-naming)).
 3. Write the code with its tests, and update the pages the change makes wrong.
-4. Run `make check` ([Gates](DEVELOPER.md#gates)); CI runs the same gates.
+4. Run `make qa` ([Gates](DEVELOPER.md#gates)); CI runs the same gates.
 5. Open a pull request ([PR Naming](#pr-naming), [PR Description](#pr-description), [Target Branches](#target-branches)).
 
 ## Branch Naming

@@ -19,7 +19,7 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install lint format format-check security complexity typecheck test audit check
+.PHONY: help install lint format format-check security complexity typecheck test audit qa
 
 help:
 	@echo "Usage: make TARGET"
@@ -32,7 +32,7 @@ help:
 	@echo "  typecheck      Type check with mypy"
 	@echo "  test           Unit tests with coverage - fails below 80 percent"
 	@echo "  audit          Audit locked dependencies for known vulnerabilities - uv audit"
-	@echo "  check          Run all CI gates: lint format-check typecheck test audit"
+	@echo "  qa             Run all CI gates: lint format-check typecheck test audit"
 
 install:
 	uv sync --locked
@@ -61,4 +61,4 @@ test:
 audit:
 	uv audit --locked --preview-features audit-command
 
-check: lint format-check typecheck test audit
+qa: lint format-check typecheck test audit

@@ -71,13 +71,14 @@ def get_action_list_input(name: str) -> list[str]:
         name (str): The name of the environment variable to retrieve.
 
     Returns:
-        list[str]: A list of input values, split by commas.
+        list[str]: A list of input values, split by commas, each stripped, empty ones dropped.
     """
     # Note: this is cleanup when input defined by multiple lines
     value = os.getenv(name)
     if value is None:
         return []
-    return value.replace("\n", "").split(",")
+    items = (item.strip() for item in value.replace("\n", "").split(","))
+    return [item for item in items if item]
 
 
 def get_action_input(name: str) -> str | None:

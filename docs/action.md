@@ -62,7 +62,8 @@ Read before: [README](../README.md) · Next: [Developer guide](../DEVELOPER.md)
 | `fail-on-violation` | no | `false` | `true` fails the step when a file violates the patterns |
 
 - A list input is comma-separated; line breaks are dropped, so a YAML block with one item per line works.
-- Spaces are kept: write no space after a comma.
+- Spaces around a comma are ignored, and an empty item is dropped: `*UnitTest.*, *IT.*` names two patterns.
+  - `v0.1.1` keeps the spaces; there, write no space after a comma.
 
 ```yaml
 with:
