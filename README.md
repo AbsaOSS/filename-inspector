@@ -1,184 +1,86 @@
 # Filename Inspector
 
-- [Description](#description)
-- [How It Works](#how-it-works)
-- [Inputs](#inputs)
-- [Outputs](#outputs)
-- [Usage Example](#usage-example)
-  - [Default](#default)
-  - [Full example](#full-example)
-- [Development](#development)
-  - [Prerequisites](#prerequisites)
-  - [Set Up the Environment](#set-up-the-environment)
-  - [Quality Gates](#quality-gates)
-  - [Managing Dependencies](#managing-dependencies)
-- [Run Action Locally](#run-action-locally)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+
+## Purpose
+
+A GitHub Action that checks the names of the files under given paths against name patterns, and reports each file
+that matches none. It can fail the workflow on a violation, or only report it.
+
+## Contents
+
+- [Overview](#overview)
+- [Usage](#usage)
+- [Inputs and outputs](#inputs-and-outputs)
+- [Where next](#where-next)
+- [Developer Guide](#developer-guide)
 - [Contributing](#contributing)
 - [License](#license)
+- [Contact](#contact)
 
-## Description
-The **Filename Inspector** GitHub Action is designed to ensure naming conventions in project files within specified repository directories. It scans for project files and reports any missing specified file name patterns, helping maintain consistency and adherence to project standards. The tool is not limited to any programming language files; it scans file names and ignores extensions until they are used in filters.
+## Overview
 
-## How It Works
-This action scans the specified `paths` for project files and checks if their file names fit the `name_patterns.` It reports the count of files not meeting the naming conventions, with options to fail the action if violations are found.
+- Finds the files by glob paths, such as `**/src/test/java/**` → [How it works](docs/action.md#how-it-works)
+- Checks each file against fnmatch name patterns, such as `*UnitTest.*` → [How it works](docs/action.md#how-it-works)
+- Leaves out the files that an exclude pattern matches → [Inputs](docs/action.md#inputs)
+- Reports the violations to the log, or to a CSV or JSON file → [Reports](docs/action.md#reports)
+- Counts the violations in an output, and fails the step on one only when asked → [Outputs](docs/action.md#outputs)
+- Works for any language: it checks names, not file contents
 
-`name-patterns` and `excludes` are matched case-sensitively on every operating system, and reported file paths always use `/` as the separator, also on Windows runners. Use `/` as the separator in all inputs.
+## Usage
 
-`paths` is resolved by Python's [glob](https://docs.python.org/3/library/glob.html), whose case handling depends on the runner OS:
-- **Linux**: case-sensitive.
-- **macOS**: wildcard parts (`*`, `?`, `[...]`, `**`) are case-sensitive, while literal directory and file names follow the file system (case-insensitive on APFS by default). For example, `*.JAVA` does not find `Foo.java`, but `SRC/**` finds files under `src/`.
-- **Windows**: case-insensitive.
+One step after `actions/checkout` ([Prerequisites](docs/action.md#prerequisites)):
 
-## Inputs
-### `name-patterns`
-- **Description**: List of file name patterns that project files should fit, separated by commas. Supports [fnmatch pattern](https://docs.python.org/3/library/fnmatch.html).
-- **Required**: Yes
-- **Example**: `*UnitTest.*,*IntegrationTest.*`
-
-### `paths`
-- **Description**: List of paths to include in the scan, separated by commas. Supports the [glob pattern](https://code.visualstudio.com/docs/editor/glob-patterns).
-- **Required**: Yes
-- **Example**: `**/src/test/java/**,**/src/test/scala/**/*.txt`
-
-### `excludes`
-- **Description**: List of filenames to exclude from name-pattern checks, separated by commas. Support [fnmatch pattern](https://docs.python.org/3/library/fnmatch.html).
-- **Required**: No
-- **Default**: ``
-
-### `report-format`
-- **Description**: Specifies the format of the output report. Options include console, csv, and json.
-- **Required**: No
-- **Default**: `console`
-- **Options**:
-  - `console`: Prints the list of violated files to the console.
-  - `csv`: Generates a CSV file with the report. No printout of violated files to the console, unless verbose is enabled. Path to the report file is provided in the `report-path` output.
-  - `json`: Generates a JSON file with the report. No printout of violated files to the console, unless verbose is enabled. Path to the report file is provided in the `report-path` output.
-
-### `verbose-logging`
-- **Description**: Enable verbose logging to provide detailed output during the action’s execution, aiding in troubleshooting and setup.
-- **Required**: No
-- **Default**: `false`
-- **Note**: If workflow run in debug mode, 'verbose-logging' is set to 'true.'
-
-### `fail-on-violation`
-- **Description**: Set to true to fail the action if any convention violations are detected. Set false to continue without failure.
-- **Required**: No
-- **Default**: `false`
-
-## Outputs
-### `violation-count`
-- **Description**: Count of files not complying with the specified file name patterns.
-
-### `report-path`
-- **Description**: Path to the generated report file. **Not used** if the `report-format` is set to `console`.
-
-## Usage Example
-### Default
 ```yaml
-name: Check Project Files Naming Conventions
-on: [push]
-jobs:
-  check_naming:
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v2
-    - name: Filename Inspector Default
-      id: scan-test-files
-      uses: AbsaOSS/filename-inspector@v0.1.0
-      with:
-        name-patterns: '*UnitTest.*,*IntegrationTest.*'
-        paths: '**/src/test/java/**,**/src/test/scala/**'
+- uses: actions/checkout@v7
+- name: Check test file names
+  id: filename-inspector
+  uses: AbsaOSS/filename-inspector@v0.1.1
+  with:
+    name-patterns: '*UnitTest.*,*IntegrationTest.*'
+    paths: '**/src/test/java/**,**/src/test/scala/**'
+    fail-on-violation: 'true'
 ```
 
-### Full example
-```yaml
-name: Check Project Files Naming Conventions
-on: [push]
-jobs:
-  check_naming:
-      runs-on: ubuntu-latest
-      steps:
-        - uses: actions/checkout@v2
+A later step reads the count as `${{ steps.filename-inspector.outputs.violation-count }}`.
 
-        - name: Filename Inspector Full Custom
-          id: scan-test-files
-          uses: AbsaOSS/filename-inspector@v0.1.0
-          with:
-            name-patterns: |
-              *UnitTest.*,
-              *IntegrationTest.*
-            paths: |
-              **/src/test/java/**,
-              **/src/test/scala/**
-            excludes: |
-              src/exclude_dir/*.py,
-              tests/exclude_file.py
-            report-format: 'console'
-            verbose-logging: 'false'
-            fail-on-violation: 'false'
-```
+## Inputs and outputs
 
-## Development
+Every input at a glance; required flags, defaults and formats are in the [action reference](docs/action.md#inputs).
 
-### Prerequisites
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12.10 or newer. It manages the virtual environment and the development dependencies.
-- GNU Make.
+- `name-patterns` (required): the fnmatch patterns a file name must match, one at least
+- `paths` (required): the glob paths of the files to check
+- `excludes`: the fnmatch patterns of files to leave out
+- `report-format`: where the violations go: `console`, `csv` or `json`
+- `verbose-logging`: debug logging
+- `fail-on-violation`: fail the step when a file violates the patterns
+- `violation-count` (output): the number of files that match no name pattern
+- `report-path` (output): the report file, for `csv` and `json`
 
-The action itself uses only the Python standard library. The dependencies in `pyproject.toml` (`[dependency-groups] dev`, locked in `uv.lock`) are development tools only. Local development uses Python 3.11, pinned in `.python-version`.
+## Where next
 
-### Set Up the Environment
-Clone the repository and install the locked development dependencies into `.venv`:
+| I want to… | Read |
+|---|---|
+| set every input, read the outputs and the report, handle an error | [Action reference](docs/action.md) |
+| set up the repository, run the gates, cut a release | [Developer guide](DEVELOPER.md) |
+| contribute a change | [Contributing](CONTRIBUTING.md) |
 
-```shell
-git clone https://github.com/AbsaOSS/filename-inspector.git
-cd filename-inspector
-make install
-```
+## Developer Guide
 
-### Quality Gates
-All checks run through Make. The [Run Tests](.github/workflows/tests.yml) workflow runs the same targets on every pull request and fails on any violation.
-
-| Command             | Tool                | What it checks                                                                        |
-|---------------------|---------------------|---------------------------------------------------------------------------------------|
-| `make lint`         | Ruff                | Linting, including security (`S`, flake8-bandit) and complexity (`C90`, max 10) rules |
-| `make format-check` | Ruff                | Code formatting (line length 120). Run `make format` to apply it                      |
-| `make security`     | Ruff                | Security rules only (a subset of `make lint`)                                         |
-| `make complexity`   | Ruff                | Complexity rules only (a subset of `make lint`)                                       |
-| `make typecheck`    | mypy                | Static types in `src/`                                                                |
-| `make test`         | pytest + pytest-cov | Unit tests. Fails when coverage of `src/` is below 80 %                               |
-| `make audit`        | `uv audit`          | Known vulnerabilities in the locked dependencies (OSV database)                       |
-| `make check`        | all of the above    | Runs `lint`, `format-check`, `typecheck`, `test` and `audit`                          |
-
-Run `make check` before you open a pull request. Run `make help` to list all targets. All tool settings are in `pyproject.toml`. The HTML coverage report is written to `htmlcov/index.html`.
-
-> `uv audit` is still a preview feature of uv, so CI pins the uv version.
-
-### Managing Dependencies
-- Add a development tool: `uv add --dev <package>==<version>`.
-- After editing `pyproject.toml` by hand, refresh the lock file with `uv lock`. CI fails when `uv.lock` is out of date.
-- Dependabot keeps `pyproject.toml` and `uv.lock` up to date.
-
-## Run Action Locally
-Create *.sh file and place it in the project root.
-```bash
-#!/bin/bash
-
-# Set environment variables based on the action inputs
-export INPUT_NAME_PATTERNS="*UnitTest.*,*IntegrationTest.*"
-export INPUT_PATHS="**/src/test/java/**,**/src/test/scala/**"
-export INPUT_EXCLUDES="src/exclude_dir/*.py,tests/exclude_file.py"
-export INPUT_REPORT_FORMAT="console"
-export INPUT_VERBOSE_LOGGING="true"
-export INPUT_FAIL_ON_VIOLATION="false"
-
-# Run the Python script
-python3 ./src/filename_inspector.py
-```
-
+Setup, the gates, a local run, the action's venv, CI, versioning, the release and the page rules:
+[DEVELOPER.md](DEVELOPER.md).
 
 ## Contributing
-Feel free to submit issues or pull requests. For major changes, please open an issue first to discuss what you would like to change.
+
+Contributions are welcome. Bug reports, feature requests, and branch and pull request rules:
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-This project is licensed under the Apache 2.0 License - see the [LICENSE](LICENSE) file for details.
+Licensed under the Apache License 2.0; see [LICENSE](LICENSE).
+
+## Contact
+
+Maintained by [ABSA Group Limited](https://github.com/AbsaOSS). Open a
+[GitHub Issue](https://github.com/AbsaOSS/filename-inspector/issues) for a bug or a feature request, or ask in
+[GitHub Discussions](https://github.com/AbsaOSS/filename-inspector/discussions).
