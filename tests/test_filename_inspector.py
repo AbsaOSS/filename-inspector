@@ -21,7 +21,7 @@ import pytest
 import os
 
 from unittest.mock import patch, mock_open
-from src.filename_inspector import get_action_input, set_action_output, set_action_failed, run
+from src.filename_inspector import get_action_input, get_action_list_input, set_action_output, set_action_failed, run
 
 # Constants
 DEFAULT_NAME_PATTERNS = '*UnitTest.*,*IntegrationTest.*'
@@ -115,6 +115,20 @@ def test_set_action_output_parametrized(name, value, expected):
             tmpfile.seek(0)
             assert expected == tmpfile.read().decode()
 
+
+@pytest.mark.parametrize("value, expected", [
+    ("a,b", ["a", "b"]),
+    ("a, b", ["a", "b"]),
+    ("a/*, b/*", ["a/*", "b/*"]),
+    ("*UnitTest.*, *IntegrationTest.*", ["*UnitTest.*", "*IntegrationTest.*"]),
+    ("a,b,", ["a", "b"]),
+    ("a,\tb", ["a", "b"]),
+    ("a,\n b", ["a", "b"]),
+    ("", []),
+])
+def test_get_action_list_input_trims_whitespace_and_drops_empty(value, expected):
+    with patch.dict(os.environ, {"INPUT_TEST": value}):
+        assert get_action_list_input("INPUT_TEST") == expected
 
 def test_get_action_input(mock_getenv):
     with patch('os.getenv', return_value='test_value') as mock_getenv_func:
