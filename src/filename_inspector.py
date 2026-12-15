@@ -75,7 +75,7 @@ def get_action_list_input(name: str) -> list[str]:
     value = os.getenv(name)
     if value is None:
         return []
-    return value.replace("\n", "").split(",")
+    return [item.strip() for item in value.replace("\n", "").split(",") if item.strip()]
 
 
 def get_action_input(name: str) -> Optional[str]:
