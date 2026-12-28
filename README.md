@@ -8,11 +8,6 @@
   - [Default](#default)
   - [Full example](#full-example)
 - [Development](#development)
-  - [Prerequisites](#prerequisites)
-  - [Set Up the Environment](#set-up-the-environment)
-  - [Quality Gates](#quality-gates)
-  - [Managing Dependencies](#managing-dependencies)
-- [Run Action Locally](#run-action-locally)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -24,10 +19,7 @@ This action scans the specified `paths` for project files and checks if their fi
 
 `name-patterns` and `excludes` are matched case-sensitively on every operating system, and reported file paths always use `/` as the separator, also on Windows runners. Use `/` as the separator in all inputs.
 
-`paths` is resolved by Python's [glob](https://docs.python.org/3/library/glob.html), whose case handling depends on the runner OS:
-- **Linux**: case-sensitive.
-- **macOS**: wildcard parts (`*`, `?`, `[...]`, `**`) are case-sensitive, while literal directory and file names follow the file system (case-insensitive on APFS by default). For example, `*.JAVA` does not find `Foo.java`, but `SRC/**` finds files under `src/`.
-- **Windows**: case-insensitive.
+`paths` uses Python's [glob](https://docs.python.org/3/library/glob.html): case-sensitive on Linux, case-insensitive on Windows, and mixed on macOS ([details](DEVELOPER.md#path-matching)).
 
 ## Inputs
 ### `name-patterns`
@@ -119,65 +111,7 @@ jobs:
 ```
 
 ## Development
-
-### Prerequisites
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.12.10 or newer. It manages the virtual environment and the development dependencies.
-- GNU Make.
-
-The action itself uses only the Python standard library. The dependencies in `pyproject.toml` (`[dependency-groups] dev`, locked in `uv.lock`) are development tools only. Local development uses Python 3.11, pinned in `.python-version`.
-
-### Set Up the Environment
-Clone the repository and install the locked development dependencies into `.venv`:
-
-```shell
-git clone https://github.com/AbsaOSS/filename-inspector.git
-cd filename-inspector
-make install
-```
-
-### Quality Gates
-All checks run through Make. The [Run Tests](.github/workflows/tests.yml) workflow runs the same targets on every pull request and fails on any violation.
-
-| Command             | Tool                | What it checks                                                                        |
-|---------------------|---------------------|---------------------------------------------------------------------------------------|
-| `make lint`         | Ruff                | Linting, including security (`S`, flake8-bandit) and complexity (`C90`, max 10) rules |
-| `make format-check` | Ruff                | Code formatting (line length 120). Run `make format` to fix lint issues and formatting |
-| `make security`     | Ruff                | Security rules only (a subset of `make lint`)                                         |
-| `make complexity`   | Ruff                | Complexity rules only (a subset of `make lint`)                                       |
-| `make types`        | mypy                | Static types in `src/`                                                                |
-| `make test`         | pytest              | Unit tests without coverage, for quick local runs                                     |
-| `make coverage`     | pytest + pytest-cov | Unit tests. Fails when coverage of `src/` is below 80 %                               |
-| `make coverage-html` | pytest + pytest-cov | Same as `make coverage`, plus an HTML report in `htmlcov/index.html`                  |
-| `make audit`        | `uv audit`          | Known vulnerabilities in the locked dependencies (OSV database)                       |
-| `make qa`           | all CI gates        | Runs `lint`, `format-check`, `types`, `coverage` and `audit`                          |
-| `make all`          | `install` + `qa`    | Installs the locked dependencies, then runs all gates                                 |
-
-Run `make qa` before you open a pull request. Run `make help` to list all targets. All tool settings are in `pyproject.toml`.
-
-> `uv audit` is still a preview feature of uv, so CI pins the uv version.
-
-### Managing Dependencies
-- Add a development tool: `uv add --dev <package>==<version>`.
-- After editing `pyproject.toml` by hand, refresh the lock file with `uv lock`. CI fails when `uv.lock` is out of date.
-- Dependabot keeps `pyproject.toml` and `uv.lock` up to date.
-
-## Run Action Locally
-Create *.sh file and place it in the project root.
-```bash
-#!/bin/bash
-
-# Set environment variables based on the action inputs
-export INPUT_NAME_PATTERNS="*UnitTest.*,*IntegrationTest.*"
-export INPUT_PATHS="**/src/test/java/**,**/src/test/scala/**"
-export INPUT_EXCLUDES="src/exclude_dir/*.py,tests/exclude_file.py"
-export INPUT_REPORT_FORMAT="console"
-export INPUT_VERBOSE_LOGGING="true"
-export INPUT_FAIL_ON_VIOLATION="false"
-
-# Run the Python script
-python3 ./src/filename_inspector.py
-```
-
+See the [developer guide](DEVELOPER.md) for the setup, the quality gates, a local run and the release steps.
 
 ## Contributing
 Feel free to submit issues or pull requests. For major changes, please open an issue first to discuss what you would like to change.

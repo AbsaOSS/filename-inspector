@@ -15,7 +15,7 @@
     * If the feature/bug is not yet filed, please create a detailed issue first:
         * **"Detail Your Idea or Issue"**
 * Fork the repository.
-* Set up the development environment with [uv](https://docs.astral.sh/uv/) and GNU Make: `make install` (see [Development](README.md#development)).
+* Set up the development environment with [uv](https://docs.astral.sh/uv/) and GNU Make: `make install` (see the [developer guide](DEVELOPER.md#get-started)).
 * Begin coding. Feel free to ask questions and collaborate with us.
     * Commit messages should reference the GitHub Issue and provide a concise description:
         * **"#34 - Implement Feature X"**

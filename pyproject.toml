@@ -1,7 +1,7 @@
 [project]
 name = "filename-inspector"
-# Placeholder required by uv; releases are versioned by git tags (vX.Y.Z).
-version = "0.0.0"
+# Latest release (git tag vX.Y.Z); update it, and uv.lock with `uv lock`, before each release.
+version = "0.1.1"
 description = "GitHub Action that checks project file names against required name patterns."
 requires-python = ">=3.11"
 # The action itself runs on the Python standard library only.

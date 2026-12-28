@@ -33,8 +33,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Pinned uv version (`uv audit` is still a preview feature).
-  UV_VERSION: '0.13.10'
   # Fail when uv.lock is out of date with pyproject.toml.
   UV_LOCKED: '1'
   # Use only the interpreter provided by actions/setup-python.
@@ -50,15 +48,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.11'
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: ${{ env.UV_VERSION }}
+      - name: Set up Python and uv
+        uses: ./.github/actions/setup-dev-python-env
 
       - name: Lint with Ruff
         run: make lint
@@ -72,15 +63,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.11'
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: ${{ env.UV_VERSION }}
+      - name: Set up Python and uv
+        uses: ./.github/actions/setup-dev-python-env
 
       - name: Check code format with Ruff
         run: make format-check
@@ -94,15 +78,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.11'
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: ${{ env.UV_VERSION }}
+      - name: Set up Python and uv
+        uses: ./.github/actions/setup-dev-python-env
 
       - name: Check types with Mypy
         run: make types
@@ -121,21 +98,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        id: setup-python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Set up Python and uv
+        uses: ./.github/actions/setup-dev-python-env
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: ${{ env.UV_VERSION }}
-
       - name: Execute unit tests with coverage (minimum 80 %)
-        env:
-          # Overrides .python-version so the matrix interpreter is used
-          UV_PYTHON: ${{ steps.setup-python.outputs.python-path }}
         run: make coverage
 
   dependency-audit:
@@ -147,15 +115,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.11'
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: ${{ env.UV_VERSION }}
+      - name: Set up Python and uv
+        uses: ./.github/actions/setup-dev-python-env
 
       - name: Audit dependencies for known vulnerabilities
         run: make audit
