@@ -103,7 +103,7 @@ export INPUT_VERBOSE_LOGGING="true"
 export INPUT_FAIL_ON_VIOLATION="false"
 
 # Run the Python script
-python3 ./src/filename_inspector.py
+uv run python ./src/filename_inspector.py
 ```
 
 Outside GitHub Actions, the outputs are appended to `default_output.txt`.
