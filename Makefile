@@ -45,8 +45,9 @@ install:
 lint:
 	uv run ruff check .
 
+# Remaining lint errors must not stop the formatter; `make lint` reports them.
 format:
-	uv run ruff check --fix .
+	uv run ruff check --fix --exit-zero .
 	uv run ruff format .
 
 format-check:

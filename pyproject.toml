@@ -70,6 +70,8 @@ omit = ["*/__init__.py"]
 
 [tool.coverage.report]
 fail_under = 80
+# The total is rounded to this precision before the check; with 0, a total of 79.6 % would pass.
+precision = 2
 show_missing = true
 
 [tool.mypy]
