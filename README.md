@@ -141,16 +141,18 @@ All checks run through Make. The [Run Tests](.github/workflows/tests.yml) workfl
 | Command             | Tool                | What it checks                                                                        |
 |---------------------|---------------------|---------------------------------------------------------------------------------------|
 | `make lint`         | Ruff                | Linting, including security (`S`, flake8-bandit) and complexity (`C90`, max 10) rules |
-| `make format-check` | Ruff                | Code formatting (line length 120). Run `make format` to apply it                      |
+| `make format-check` | Ruff                | Code formatting (line length 120). Run `make format` to fix lint issues and formatting |
 | `make security`     | Ruff                | Security rules only (a subset of `make lint`)                                         |
 | `make complexity`   | Ruff                | Complexity rules only (a subset of `make lint`)                                       |
-| `make typecheck`    | mypy                | Static types in `src/`                                                                |
-| `make test`         | pytest + pytest-cov | Unit tests. Fails when coverage of `src/` is below 80 %                               |
+| `make types`        | mypy                | Static types in `src/`                                                                |
+| `make test`         | pytest              | Unit tests without coverage, for quick local runs                                     |
+| `make coverage`     | pytest + pytest-cov | Unit tests. Fails when coverage of `src/` is below 80 %                               |
+| `make coverage-html` | pytest + pytest-cov | Same as `make coverage`, plus an HTML report in `htmlcov/index.html`                  |
 | `make audit`        | `uv audit`          | Known vulnerabilities in the locked dependencies (OSV database)                       |
-| `make check`        | all of the above    | Runs `lint`, `format-check`, `typecheck`, `test` and `audit`                          |
-| `make all`          | `install` + `check` | Installs the locked dependencies, then runs all gates                                 |
+| `make qa`           | all CI gates        | Runs `lint`, `format-check`, `types`, `coverage` and `audit`                          |
+| `make all`          | `install` + `qa`    | Installs the locked dependencies, then runs all gates                                 |
 
-Run `make check` before you open a pull request. Run `make help` to list all targets. All tool settings are in `pyproject.toml`. The HTML coverage report is written to `htmlcov/index.html`.
+Run `make qa` before you open a pull request. Run `make help` to list all targets. All tool settings are in `pyproject.toml`.
 
 > `uv audit` is still a preview feature of uv, so CI pins the uv version.
 

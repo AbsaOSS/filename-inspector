@@ -19,23 +19,25 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help all install lint format format-check security complexity typecheck test audit check
+.PHONY: help all install lint format format-check security complexity types test coverage coverage-html audit qa
 
 help:
 	@echo "Usage: make TARGET"
-	@echo "  all            Install the dev dependencies and run all CI gates: install check"
+	@echo "  all            Install the dev dependencies and run all CI gates: install qa"
 	@echo "  install        Create .venv and install the locked dev dependencies"
 	@echo "  lint           Ruff lint, including security S and complexity C90 rules"
-	@echo "  format         Format code with Ruff"
+	@echo "  format         Apply Ruff fixes, including import sorting, and format code"
 	@echo "  format-check   Check code formatting with Ruff"
 	@echo "  security       Ruff security rules only - flake8-bandit S"
 	@echo "  complexity     Ruff complexity rules only - mccabe C90"
-	@echo "  typecheck      Type check with mypy"
-	@echo "  test           Unit tests with coverage - fails below 80 percent"
+	@echo "  types          Type check with mypy"
+	@echo "  test           Unit tests without coverage"
+	@echo "  coverage       Unit tests with coverage - fails below 80 percent"
+	@echo "  coverage-html  Same as coverage, plus an HTML report in htmlcov"
 	@echo "  audit          Audit locked dependencies for known vulnerabilities - uv audit"
-	@echo "  check          Run all CI gates: lint format-check typecheck test audit"
+	@echo "  qa             Run all CI gates: lint format-check types coverage audit"
 
-all: install check
+all: install qa
 
 install:
 	uv sync --locked
@@ -44,6 +46,7 @@ lint:
 	uv run ruff check .
 
 format:
+	uv run ruff check --fix .
 	uv run ruff format .
 
 format-check:
@@ -55,13 +58,19 @@ security:
 complexity:
 	uv run ruff check --select C90 .
 
-typecheck:
+types:
 	uv run mypy src
 
 test:
+	uv run pytest
+
+coverage:
+	uv run pytest --cov=src --cov-report=term-missing
+
+coverage-html:
 	uv run pytest --cov=src --cov-report=term-missing --cov-report=html
 
 audit:
 	uv audit --locked --preview-features audit-command
 
-check: lint format-check typecheck test audit
+qa: lint format-check types coverage audit

@@ -20,7 +20,7 @@
     * Commit messages should reference the GitHub Issue and provide a concise description:
         * **"#34 - Implement Feature X"**
     * Remember to include tests for your code. Coverage of `src/` must stay at 80 % or higher.
-* Before you push, run all quality gates locally with `make check`. CI runs the same checks (Ruff lint and format, security and complexity rules, mypy, pytest with coverage, `uv audit`) and fails on any violation.
+* Before you push, run all quality gates locally with `make qa`. CI runs the same checks (Ruff lint and format, security and complexity rules, mypy, pytest with coverage, `uv audit`) and fails on any violation.
 * Once done, push to your fork and submit a Pull Request to our `master` branch:
     * Pull Request titles should begin with the GitHub Issue number:
         * **"45 - Implementing New Analytics Feature"**

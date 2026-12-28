@@ -27,6 +27,11 @@ on:
 permissions:
   contents: read
 
+# A new push cancels the runs still in progress for the same pull request.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 env:
   # Pinned uv version (`uv audit` is still a preview feature).
   UV_VERSION: '0.13.10'
@@ -100,7 +105,7 @@ jobs:
           version: ${{ env.UV_VERSION }}
 
       - name: Check types with Mypy
-        run: make typecheck
+        run: make types
 
   run-tests:
     name: Unit Tests and Coverage (Python ${{ matrix.python-version }})
@@ -131,7 +136,7 @@ jobs:
         env:
           # Overrides .python-version so the matrix interpreter is used
           UV_PYTHON: ${{ steps.setup-python.outputs.python-path }}
-        run: make test
+        run: make coverage
 
   dependency-audit:
     name: Dependency Audit (uv audit)
