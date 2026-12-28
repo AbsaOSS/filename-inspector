@@ -25,6 +25,7 @@ import pytest
 from src.filename_inspector import (
     find_non_matching_files,
     get_action_input,
+    get_action_list_input,
     run,
     set_action_failed,
     set_action_output,
@@ -119,6 +120,24 @@ def test_set_action_output_parametrized(tmp_path, name, value, expected):
     with patch.dict(os.environ, {"GITHUB_OUTPUT": str(output_file)}):
         set_action_output(name, value)
     assert expected == output_file.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("a,b", ["a", "b"]),
+        ("a, b", ["a", "b"]),
+        ("a/*, b/*", ["a/*", "b/*"]),
+        ("*UnitTest.*, *IntegrationTest.*", ["*UnitTest.*", "*IntegrationTest.*"]),
+        ("a,b,", ["a", "b"]),
+        ("a,\tb", ["a", "b"]),
+        ("a,\n b", ["a", "b"]),
+        ("", []),
+    ],
+)
+def test_get_action_list_input_trims_whitespace_and_drops_empty(value, expected):
+    with patch.dict(os.environ, {"INPUT_TEST": value}):
+        assert get_action_list_input("INPUT_TEST") == expected
 
 
 def test_get_action_input(mock_getenv):
