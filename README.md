@@ -148,6 +148,7 @@ All checks run through Make. The [Run Tests](.github/workflows/tests.yml) workfl
 | `make test`         | pytest + pytest-cov | Unit tests. Fails when coverage of `src/` is below 80 %                               |
 | `make audit`        | `uv audit`          | Known vulnerabilities in the locked dependencies (OSV database)                       |
 | `make check`        | all of the above    | Runs `lint`, `format-check`, `typecheck`, `test` and `audit`                          |
+| `make all`          | `install` + `check` | Installs the locked dependencies, then runs all gates                                 |
 
 Run `make check` before you open a pull request. Run `make help` to list all targets. All tool settings are in `pyproject.toml`. The HTML coverage report is written to `htmlcov/index.html`.
 

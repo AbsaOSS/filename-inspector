@@ -19,10 +19,11 @@
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install lint format format-check security complexity typecheck test audit check
+.PHONY: help all install lint format format-check security complexity typecheck test audit check
 
 help:
 	@echo "Usage: make TARGET"
+	@echo "  all            Install the dev dependencies and run all CI gates: install check"
 	@echo "  install        Create .venv and install the locked dev dependencies"
 	@echo "  lint           Ruff lint, including security S and complexity C90 rules"
 	@echo "  format         Format code with Ruff"
@@ -33,6 +34,8 @@ help:
 	@echo "  test           Unit tests with coverage - fails below 80 percent"
 	@echo "  audit          Audit locked dependencies for known vulnerabilities - uv audit"
 	@echo "  check          Run all CI gates: lint format-check typecheck test audit"
+
+all: install check
 
 install:
 	uv sync --locked
